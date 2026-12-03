@@ -1,0 +1,69 @@
+data:
+  ticker: SPY
+  benchmark_ticker: "^VIX"
+  start: "2005-01-01"
+  end: "2026-01-01"  # Exclusive
+  cache_dir: data/raw
+  calendar: NYSE
+  benchmark_calendar: CBOE_Index_Options
+
+features:
+  variance_proxy: garman_klass
+  target_horizons: [1, 5, 22]
+  har_windows: [1, 5, 22]
+
+models:
+  naive:
+    window: 22
+  ewma:
+    lambda: 0.94
+  garch:
+    p: 1
+    o: 0
+    q: 1
+  gjr_garch:
+    p: 1
+    o: 1
+    q: 1
+  har:
+    scale: variance
+    variance_floor: 1.0e-12
+  lgbm:
+    variance_floor: 1.0e-12
+    num_boost_round: 100
+    params:
+      objective: regression
+      learning_rate: 0.05
+      num_leaves: 15
+      max_depth: 4
+      min_data_in_leaf: 20
+      seed: 42
+      deterministic: true
+      force_col_wise: true
+      num_threads: 1
+      verbosity: -1
+
+backtest:
+  initial_train_days: 1000
+  refit_every: 22
+  rolling_window: null
+  models: [naive, ewma, garch, gjr_garch, har, harx, lgbm]
+  n_jobs: 2
+  show_progress: true
+  output_path: results/backtest.parquet
+
+metrics:
+  benchmark: garch
+  output_dir: results
+  mcs:  # Set to null to skip the bootstrap.
+    size: 0.10
+    reps: 1000
+    block_size: 22
+    seed: 42
+
+report:
+  output_dir: reports
+  stress_years: [2020, 2022]
+  annualization_days: 252
+  qlike_detail_limit: 2.0
+  vix_horizon: 22
